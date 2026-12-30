@@ -13,6 +13,7 @@ import {
   ConnectionError,
   DEFAULT_TIMEOUT_MS,
   HTTP_TRANSPORTS,
+  MAX_PAGES,
   describeTarget,
   loadTools,
   type HttpTransport,
@@ -60,6 +61,7 @@ Options
       --transport <streamable-http|sse>
                                    HTTP transport (default: streamable-http); sse is the
                                    2024-11-05 HTTP+SSE transport of older servers
+      --max-pages <n>              tools/list page limit for live targets (default: ${MAX_PAGES})
       --timeout <seconds>          initialize and tools/list timeout (default: ${DEFAULT_TIMEOUT_MS / 1000})
       --sarif-location <uri>       artifact URI used in SARIF results (default: the file target,
                                    or the first existing file among a stdio command's arguments)
@@ -163,6 +165,7 @@ const ARG_CONFIG = {
     env: { type: 'string', short: 'e', multiple: true },
     header: { type: 'string', short: 'H', multiple: true },
     transport: { type: 'string' },
+    'max-pages': { type: 'string' },
     timeout: { type: 'string' },
     'sarif-location': { type: 'string' },
     rules: { type: 'boolean', default: false },
@@ -217,6 +220,15 @@ export async function main(argv: string[]): Promise<number> {
       target.transport = values.transport as HttpTransport;
     }
 
+    const limit = values['max-pages'];
+    const maxPages = limit === undefined ? MAX_PAGES : Number(limit);
+    if (limit !== undefined) {
+      if (!/^\d+$/.test(limit) || !Number.isSafeInteger(maxPages) || maxPages < 1) {
+        throw new UsageError('--max-pages must be a positive integer');
+      }
+      if (target.kind === 'file') throw new UsageError('--max-pages applies only to live targets');
+    }
+
     const format = values.format;
     if (!FORMATS.includes(format as Format)) throw new UsageError(`--format must be one of ${FORMATS.join(', ')}`);
     const failOn = values['fail-on'];
@@ -242,7 +254,7 @@ export async function main(argv: string[]): Promise<number> {
         throw new UsageError(`cannot read --baseline ${values.baseline}: ${(error as Error).message}`);
       }
     }
-    const doc = await loadTools(target, { env, headers, timeoutMs });
+    const doc = await loadTools(target, { env, headers, timeoutMs, maxPages });
     const current = lintTools(doc, describeTarget(target), ignoredRules);
     if (values['baseline-write'] !== undefined) {
       await writeFile(values['baseline-write'], formatJson(current), 'utf8');

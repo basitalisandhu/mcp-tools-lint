@@ -146,6 +146,12 @@ describe('scaling', () => {
 });
 
 describe('servers that never stop', () => {
+  it('stops an endless listing at the requested --max-pages limit', async () => {
+    const run = await runCli(['--max-pages', '5', '--', process.execPath, join(FIXTURES, 'servers', 'endless.mjs')]);
+    expect(run.code).toBe(2);
+    expect(run.stderr).toContain('nextCursor on 5 tools/list pages in a row');
+  });
+
   it('a tools/list that always returns a new cursor stops after MAX_PAGES with exit 2', async () => {
     // Before 0.4.0 this followed the cursors forever.
     const started = Date.now();
