@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `--max-pages <n>` sets the `tools/list` page limit for live targets. The default remains 1,000. (#34)
+
 ## [0.3.2] - 2026-10-29
 
 ### Added

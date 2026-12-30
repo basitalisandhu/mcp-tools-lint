@@ -255,6 +255,24 @@ describe('exit codes and arguments', () => {
     expect(parseReport(run.stdout).tools).toBe(2);
   });
 
+  it('allows the last page to finish exactly at --max-pages', async () => {
+    const run = await runCli(['--max-pages', '2', '--format', 'json', '--', process.execPath, serverScript('paged')]);
+    expect(run.code).toBe(0);
+    expect(parseReport(run.stdout).tools).toBe(2);
+  });
+
+  it.each(['0', '-1', '1.5', 'many', '9007199254740992'])('rejects --max-pages=%s', async (value) => {
+    const run = await runCli([`--max-pages=${value}`, '--', process.execPath, serverScript('paged')]);
+    expect(run.code).toBe(2);
+    expect(run.stderr).toContain('--max-pages must be a positive integer');
+  });
+
+  it('rejects --max-pages for a saved listing', async () => {
+    const run = await runCli(['--max-pages', '5', toolsFile('clean')]);
+    expect(run.code).toBe(2);
+    expect(run.stderr).toContain('--max-pages applies only to live targets');
+  });
+
   it('exits 2 on usage errors', async () => {
     expect((await runCli([])).code).toBe(2);
     expect((await runCli([toolsFile('clean'), '--format', 'xml'])).code).toBe(2);
@@ -276,6 +294,7 @@ describe('exit codes and arguments', () => {
     const help = await runCli(['--help']);
     expect(help.code).toBe(0);
     expect(help.stdout).toContain('Usage');
+    expect(help.stdout).toContain('--max-pages <n>');
     const version = await runCli(['--version']);
     expect(version.code).toBe(0);
     const pkg = JSON.parse(await readFile(join(import.meta.dirname, '..', 'package.json'), 'utf8'));

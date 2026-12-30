@@ -23,6 +23,8 @@ export interface LoadOptions {
   headers?: Record<string, string>;
   /** Timeout for initialize and for each tools/list request, in milliseconds. */
   timeoutMs?: number;
+  /** Maximum number of tools/list pages to fetch from a live target. */
+  maxPages?: number;
   /** Receives the server's stderr lines (stdio targets) for diagnostics. */
   onStderr?: (chunk: string) => void;
 }
@@ -123,21 +125,21 @@ async function loadFile(path: string): Promise<ToolsDocument> {
 }
 
 /**
- * The most tools/list pages followed for one server. A server that hands out a new cursor
+ * The default page limit for one server. A server that hands out a new cursor
  * on every page would otherwise keep the tool listing forever (the repeated-cursor check
  * only catches a cursor that comes back).
  */
 export const MAX_PAGES = 1000;
 
-async function listAllTools(client: Client, timeoutMs: number): Promise<unknown[]> {
+async function listAllTools(client: Client, timeoutMs: number, maxPages: number): Promise<unknown[]> {
   const tools: unknown[] = [];
   let cursor: string | undefined;
   const seen = new Set<string>();
   let pages = 0;
   do {
-    if (++pages > MAX_PAGES) {
+    if (++pages > maxPages) {
       throw new ConnectionError(
-        `server returned a nextCursor on ${MAX_PAGES} tools/list pages in a row (${tools.length} tools so far); stopping. A server should end the listing by leaving nextCursor out`,
+        `server returned a nextCursor on ${maxPages} tools/list pages in a row (${tools.length} tools so far); stopping. A server should end the listing by leaving nextCursor out`,
       );
     }
     const page = await client.request(
@@ -192,7 +194,7 @@ async function loadLive(target: Exclude<Target, { kind: 'file' }>, options: Load
 
   try {
     await client.connect(transport, { timeout: timeoutMs });
-    const tools = await listAllTools(client, timeoutMs);
+    const tools = await listAllTools(client, timeoutMs, options.maxPages ?? MAX_PAGES);
     if (nestingExceeds(tools)) throw new ConnectionError(`the tools/list result from ${describeTarget(target)} is ${TOO_DEEP}`);
     return { document: { tools }, basePointer: '/tools', tools };
   } catch (error) {

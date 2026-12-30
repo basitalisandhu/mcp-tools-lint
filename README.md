@@ -141,6 +141,8 @@ npx @basitalisandhu/mcp-tools-lint tools.json
 
 Options go before the target; everything after `--` belongs to the server command. The tool calls `initialize` and `tools/list` (following `nextCursor`) with a 20 second timeout (`--timeout <seconds>`), and never calls a tool. It reads the raw `tools/list` payload rather than the SDK's parsed version, because the SDK's own parser would reject a boolean property schema and silently drop snake_case annotation keys, which are exactly the things to report.
 
+For a live stdio or HTTP server, `--max-pages <n>` limits how many `tools/list` pages to fetch (positive integer, default 1,000). For example, `--max-pages 5` accepts a listing that ends on page 5. If that page still has a `nextCursor`, the linter stops with exit code 2 rather than reporting on a partial listing. Omit this option for saved files.
+
 Options: `--format text|json|sarif`, `--transport streamable-http|sse` (HTTP targets only; `-H` headers go on the event stream and on every message POST), `--out <file>`, `--fix`, `--patch-out <file>`, `--write`, `--fail-on error|warning|info|none` (default `error`), `--ignore-rule <id>` (repeatable), `--sarif-location <uri>`, `--rules`, `--version`.
 
 Use `--ignore-rule dialect-2020-12` to suppress one known rule without changing the failure threshold for other rules. Repeat the flag to suppress more rules. Ignored findings and their patch operations are omitted; SARIF retains the rule descriptor with `defaultConfiguration.enabled: false`. Unknown IDs are usage errors (exit 2); `--rules` lists valid IDs.
